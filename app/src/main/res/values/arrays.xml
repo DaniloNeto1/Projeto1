@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="mapas_entries">
+        <item>Rodoviário</item>
+        <item>Satélite</item>
+        <item>Híbrido</item>
+        <item>Terreno</item>
+    </string-array>
+    <string-array name="mapas_values">
+        <item>ROADMAP</item>
+        <item>SATELLITE</item>
+        <item>HYBRID</item>
+        <item>TERRAIN</item>
+    </string-array>
+
+    <string-array name="zoom_entries">
+        <item>Longe (10)</item>
+        <item>Médio (15)</item>
+        <item>Perto (18)</item>
+        <item>Muito perto (20)</item>
+    </string-array>
+    <string-array name="zoom_values">
+        <item>10</item>
+        <item>15</item>
+        <item>18</item>
+        <item>20</item>
+    </string-array>
+</resources>
