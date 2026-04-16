@@ -23,6 +23,9 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity(), LocationListener {
 
+    companion object {
+        const val API_KEY_GEO = "AIzaSyAn0Nrw24K7gtT7M5ECCm_x0mYi_Ny_luU"
+    }
     private lateinit var locationManager: LocationManager
     private var latitude = 0.0
     private var longitude = 0.0
@@ -96,23 +99,64 @@ class MainActivity : AppCompatActivity(), LocationListener {
         return contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)!!
     }
 
+    private fun obterEndereco(lat: Double, lng: Double, callback: (String) -> Unit) {
+        if (lat == 0.0 && lng == 0.0) {
+            callback("Localização não disponível")
+            return
+        }
+        Thread {
+            try {
+                val url = "https://maps.googleapis.com/maps/api/geocode/json?latlng=$lat,$lng&key=$API_KEY_GEO"
+                val resposta = java.net.URL(url).readText()
+                val json = org.json.JSONObject(resposta)
+                val resultados = json.getJSONArray("results")
+                val endereco = if (resultados.length() > 0) {
+                    resultados.getJSONObject(0).getString("formatted_address")
+                } else {
+                    "Endereço não encontrado"
+                }
+                runOnUiThread { callback(endereco) }
+            } catch (e: Exception) {
+                runOnUiThread { callback("Erro ao buscar endereço") }
+            }
+        }.start()
+    }
+
     // Chamado quando a câmera retorna com a foto
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == CAMERA_REQUEST_CODE && resultCode == RESULT_OK) {
-            val localizacao = Localizacao(
-                _id = 0,
-                longitude = longitude,
-                latitude = latitude,
-                nome = "Ponto ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())}",
-                descricao = "",
-                dataAdd = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date()),
-                imageUri = photoUri.toString()
-            )
-            val db = DatabaseHandler(this)
-            db.inserir(localizacao)
-            db.close()
-            Toast.makeText(this, "Ponto salvo!", Toast.LENGTH_SHORT).show()
+
+            // Mostra um loading enquanto busca o endereço
+            val loading = android.app.ProgressDialog(this).apply {
+                setMessage("Buscando endereço...")
+                setCancelable(false)
+                show()
+            }
+
+            obterEndereco(latitude, longitude) { endereco ->
+                loading.dismiss()
+                val localizacao = Localizacao(
+                    _id = 0,
+                    longitude = longitude,
+                    latitude = latitude,
+                    nome = endereco,
+                    descricao = "",
+                    dataAdd = SimpleDateFormat(
+                        "dd/MM/yyyy HH:mm:ss",
+                        Locale.getDefault()
+                    ).format(Date()),
+                    imageUri = photoUri.toString()
+                )
+                val db = DatabaseHandler(this)
+                db.inserir(localizacao)
+                db.close()
+                Toast.makeText(
+                    this,
+                    "Ponto salvo!\nEndereço: $endereco",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 }
